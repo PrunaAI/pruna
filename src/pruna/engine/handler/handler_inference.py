@@ -71,6 +71,13 @@ class InferenceHandler(ABC):
         """
         pass
 
+    def reset_seed(self) -> None:
+        """
+        Put any random state that the handler passes to the model back to its seed.
+
+        The evaluation agent calls this before each pass over the data. Handlers without random state do nothing.
+        """
+
     def move_inputs_to_device(
         self,
         inputs: List[str] | torch.Tensor | Tuple[List[str] | torch.Tensor, ...],

@@ -29,6 +29,7 @@ class DiffuserHandler(InferenceHandler):
     Handle inference arguments, inputs and outputs for diffusers models.
 
     A generator with a fixed seed (42) is passed as an argument to the model for reproducibility.
+    ``reset_seed`` puts it back to that seed, so every evaluation pass draws the same noise.
     The first element of the batch is passed as input to the model.
     The generated outputs are expected to have .images attribute.
 
@@ -40,8 +41,11 @@ class DiffuserHandler(InferenceHandler):
         The arguments to pass to the model.
     """
 
+    seed: int = 42
+
     def __init__(self, call_signature: inspect.Signature, model_args: Optional[Dict[str, Any]] = None) -> None:
-        default_args = {"generator": torch.Generator("cpu").manual_seed(42)}
+        self.generator = torch.Generator("cpu").manual_seed(self.seed)
+        default_args: Dict[str, Any] = {"generator": self.generator}
         self.call_signature = call_signature
         if model_args:
             default_args.update(model_args)
@@ -94,6 +98,16 @@ class DiffuserHandler(InferenceHandler):
         """
         generated = output.images
         return torch.stack([transforms.PILToTensor()(g) for g in generated])
+
+    def reset_seed(self) -> None:
+        """
+        Put the handler's generator back to its seed.
+
+        Every call draws noise from the same generator, so without a reset the noise of a pass depends on how
+        often the model ran before. A generator the user put into ``model_args`` is left alone.
+        """
+        if self.model_args.get("generator") is self.generator:
+            self.generator.manual_seed(self.seed)
 
     def log_model_info(self) -> None:
         """Log information about the inference handler."""

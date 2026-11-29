@@ -183,6 +183,32 @@ def test_init_sets_generator_and_merges_model_args():
     assert handler.model_args["num_inference_steps"] == 2
 
 
+@pytest.mark.cpu
+def test_reset_seed_repeats_the_noise():
+    """After reset_seed the handler's generator draws the same noise as a fresh one."""
+    handler = _handler_for(PromptPipe())
+    first = torch.randn(8, generator=handler.model_args["generator"])
+    second = torch.randn(8, generator=handler.model_args["generator"])
+    handler.reset_seed()
+    again = torch.randn(8, generator=handler.model_args["generator"])
+    assert not torch.equal(first, second)
+    assert torch.equal(first, again)
+
+
+@pytest.mark.cpu
+def test_reset_seed_leaves_a_user_generator_alone():
+    """A generator passed in model_args belongs to the user, so reset_seed does not re-seed it."""
+    user_generator = torch.Generator("cpu").manual_seed(7)
+    handler = DiffuserHandler(
+        call_signature=inspect.signature(PromptPipe().__call__),
+        model_args={"generator": user_generator},
+    )
+    torch.randn(8, generator=user_generator)
+    state = user_generator.get_state()
+    handler.reset_seed()
+    assert torch.equal(user_generator.get_state(), state)
+
+
 # ── real end-to-end generation on a tiny CPU model ───────────────
 
 
