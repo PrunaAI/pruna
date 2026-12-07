@@ -128,7 +128,7 @@ class AestheticLAION(StatefulMetric):
             The average Aesthetic LAION metric.
         """
         result = self.total / self.count if self.count.item() != 0 else torch.zeros(1)
-        return MetricResult(self.metric_name, self.__dict__.copy(), result.item())
+        return MetricResult(self.metric_name, self.__dict__.copy(), result.item(), self.higher_is_better)
 
     def _get_embeddings(self, images: torch.Tensor) -> torch.Tensor:
         """

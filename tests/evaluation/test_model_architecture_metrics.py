@@ -25,6 +25,8 @@ def test_total_macs_metric(model_fixture: tuple[Any, SmashConfig], device: str) 
     assert test_dl is not None
     macs_results = macs_metric.compute(pruna_model, test_dl)
     assert macs_results.result > 0
+    assert macs_results.higher_is_better is TotalMACsMetric.higher_is_better
+    assert macs_results.metric_units == TotalMACsMetric.metric_units
 
 
 @pytest.mark.parametrize(
@@ -45,3 +47,5 @@ def test_total_params_metric(model_fixture: tuple[Any, SmashConfig], device: str
     assert test_dl is not None
     params_results = params_metric.compute(pruna_model, test_dl)
     assert params_results.result > 0
+    assert params_results.higher_is_better is TotalParamsMetric.higher_is_better
+    assert params_results.metric_units == TotalParamsMetric.metric_units

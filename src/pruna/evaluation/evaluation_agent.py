@@ -339,7 +339,13 @@ class EvaluationAgent:
             raw_results = parent.compute(children[0], model, self.task.dataloader)
             for child in children:
                 results.append(
-                    MetricResult.from_results_dict(child.metric_name, dict(children[0].__dict__), raw_results)
+                    MetricResult.from_results_dict(
+                        child.metric_name,
+                        dict(children[0].__dict__),
+                        raw_results,
+                        higher_is_better=child.higher_is_better,
+                        metric_units=getattr(child, "metric_units", None),
+                    )
                 )
         for metric in children_of_base:
             results.append(metric.compute(model, self.task.dataloader))

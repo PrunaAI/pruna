@@ -121,7 +121,7 @@ class CMMD(StatefulMetric):
         result = self._mmd(x, y)
         result_f = result.item() if isinstance(result, torch.Tensor) else result
 
-        return MetricResult(self.metric_name, self.__dict__.copy(), result_f)
+        return MetricResult(self.metric_name, self.__dict__.copy(), result_f, self.higher_is_better)
 
     def _get_embeddings(self, images: torch.Tensor) -> torch.Tensor:
         """

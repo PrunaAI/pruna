@@ -152,8 +152,8 @@ class SharpnessMetric(StatefulMetric):
         # If no sharpness scores have been accumulated (e.g., update() was never called),
         # we return a default value of 0.0 to indicate no sharpness could be computed.
         if not self.scores:
-            return MetricResult(self.metric_name, self.__dict__, 0.0)
+            return MetricResult(self.metric_name, self.__dict__, 0.0, self.higher_is_better)
 
         # Otherwise, compute the mean sharpness score over all accumulated samples.
         mean_val = float(np.mean(self.scores))
-        return MetricResult(self.metric_name, self.__dict__, mean_val)
+        return MetricResult(self.metric_name, self.__dict__, mean_val, self.higher_is_better)
