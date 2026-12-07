@@ -229,7 +229,13 @@ class TotalMACsMetric(ModelArchitectureStats):
         # Note: This runs separate inference if called directly.
         # Use EvaluationAgent to share computation across model architecture metrics.
         results = super().compute(model, dataloader)
-        return MetricResult.from_results_dict(self.metric_name, self.__dict__.copy(), cast(Dict[str, Any], results))
+        return MetricResult.from_results_dict(
+            self.metric_name,
+            self.__dict__.copy(),
+            cast(Dict[str, Any], results),
+            higher_is_better=self.higher_is_better,
+            metric_units=self.metric_units,
+        )
 
 
 @MetricRegistry.register(TOTAL_PARAMS)
@@ -267,4 +273,10 @@ class TotalParamsMetric(ModelArchitectureStats):
         # Note: This runs separate inference if called directly.
         # Use EvaluationAgent to share computation across model architecture metrics.
         results = super().compute(model, dataloader)
-        return MetricResult.from_results_dict(self.metric_name, self.__dict__.copy(), cast(Dict[str, Any], results))
+        return MetricResult.from_results_dict(
+            self.metric_name,
+            self.__dict__.copy(),
+            cast(Dict[str, Any], results),
+            higher_is_better=self.higher_is_better,
+            metric_units=self.metric_units,
+        )

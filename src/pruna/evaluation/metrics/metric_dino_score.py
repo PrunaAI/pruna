@@ -188,4 +188,4 @@ class DinoScore(StatefulMetric):
         """
         sims = torch.cat(self.similarities)
         mean_sim = sims.mean().item()
-        return MetricResult(self.metric_name, self.__dict__, mean_sim)
+        return MetricResult(self.metric_name, self.__dict__, mean_sim, self.higher_is_better)

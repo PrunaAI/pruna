@@ -106,6 +106,8 @@ class MetricResult:
         metric_name: str,
         metric_params: Dict[str, Any],
         results_dict: Dict[str, Any],
+        higher_is_better: Optional[bool] = None,
+        metric_units: Optional[str] = None,
     ) -> MetricResultProtocol:
         """
         Create a MetricResult from a raw results dictionary.
@@ -118,6 +120,10 @@ class MetricResult:
             The parameters of the metric.
         results_dict : Dict[str, Any]
             The raw results dictionary.
+        higher_is_better : Optional[bool]
+            Whether larger values mean better performance.
+        metric_units : Optional[str]
+            The units of the metric.
 
         Returns
         -------
@@ -127,7 +133,7 @@ class MetricResult:
         assert metric_name in results_dict, f"Metric name {metric_name} not found in raw results"
         result = results_dict[metric_name]
         assert isinstance(result, (float, int)), f"Result for metric {metric_name} is not a float or int"
-        return cls(metric_name, metric_params, result)
+        return cls(metric_name, metric_params, result, higher_is_better, metric_units)
 
 
 @dataclass

@@ -257,7 +257,7 @@ class LatencyMetric(InferenceTimeStats):
         # Use EvaluationAgent to share computation across time metrics.
         raw_results = super().compute(model, dataloader)
         result = cast(Dict[str, Any], raw_results)[self.metric_name]
-        return MetricResult(self.metric_name, self.__dict__.copy(), result)
+        return MetricResult(self.metric_name, self.__dict__.copy(), result, self.higher_is_better, self.metric_units)
 
 
 @MetricRegistry.register(THROUGHPUT)
@@ -302,7 +302,7 @@ class ThroughputMetric(InferenceTimeStats):
         # Use EvaluationAgent to share computation across time metrics.
         raw_results = super().compute(model, dataloader)
         result = cast(Dict[str, Any], raw_results)[self.metric_name]
-        return MetricResult(self.metric_name, self.__dict__.copy(), result)
+        return MetricResult(self.metric_name, self.__dict__.copy(), result, self.higher_is_better, self.metric_units)
 
 
 @MetricRegistry.register(TOTAL_TIME)
@@ -347,4 +347,4 @@ class TotalTimeMetric(InferenceTimeStats):
         # Use EvaluationAgent to share computation across time metrics.
         raw_results = super().compute(model, dataloader)
         result = cast(Dict[str, Any], raw_results)[self.metric_name]
-        return MetricResult(self.metric_name, self.__dict__.copy(), result)
+        return MetricResult(self.metric_name, self.__dict__.copy(), result, self.higher_is_better, self.metric_units)

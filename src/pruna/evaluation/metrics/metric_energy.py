@@ -191,7 +191,13 @@ class EnergyConsumedMetric(EnvironmentalImpactStats):
         # Note: This runs separate inference if called directly.
         # Use EvaluationAgent to share computation across environmental impact metrics.
         raw_results = super().compute(model, dataloader)
-        return MetricResult.from_results_dict(self.metric_name, self.__dict__.copy(), cast(Dict[str, Any], raw_results))
+        return MetricResult.from_results_dict(
+            self.metric_name,
+            self.__dict__.copy(),
+            cast(Dict[str, Any], raw_results),
+            higher_is_better=self.higher_is_better,
+            metric_units=self.metric_units,
+        )
 
 
 @MetricRegistry.register(CO2_EMISSIONS)
@@ -234,4 +240,10 @@ class CO2EmissionsMetric(EnvironmentalImpactStats):
         # Note: This runs separate inference if called directly.
         # Use EvaluationAgent to share computation across environmental impact metrics.
         raw_results = super().compute(model, dataloader)
-        return MetricResult.from_results_dict(self.metric_name, self.__dict__.copy(), cast(Dict[str, Any], raw_results))
+        return MetricResult.from_results_dict(
+            self.metric_name,
+            self.__dict__.copy(),
+            cast(Dict[str, Any], raw_results),
+            higher_is_better=self.higher_is_better,
+            metric_units=self.metric_units,
+        )

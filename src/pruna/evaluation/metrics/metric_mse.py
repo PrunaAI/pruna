@@ -114,10 +114,10 @@ class MSE(StatefulMetric):
         """
         if self.n_observations == 0:
             pruna_logger.warning("MSE receives no samples, returning NaN.")
-            return MetricResult(self.metric_name, self.__dict__.copy(), float("nan"))
+            return MetricResult(self.metric_name, self.__dict__.copy(), float("nan"), self.higher_is_better)
 
         result = (self.sum_squared_error / self.n_observations).item()
-        return MetricResult(self.metric_name, self.__dict__.copy(), result)
+        return MetricResult(self.metric_name, self.__dict__.copy(), result, self.higher_is_better)
 
     def move_to_device(self, device: str | torch.device) -> None:
         """
