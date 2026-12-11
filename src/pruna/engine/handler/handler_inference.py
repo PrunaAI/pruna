@@ -71,11 +71,11 @@ class InferenceHandler(ABC):
         """
         pass
 
-    def reset_seed(self) -> None:
+    def reset_generator(self) -> None:
         """
-        Put any random state that the handler passes to the model back to its seed.
+        Restore any random generator that the handler passes to the model to its initial state.
 
-        The evaluation agent calls this before each pass over the data. Handlers without random state do nothing.
+        The evaluation agent calls this before each pass over the data. Handlers without a generator do nothing.
         """
 
     def move_inputs_to_device(

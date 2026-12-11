@@ -184,29 +184,49 @@ def test_init_sets_generator_and_merges_model_args():
 
 
 @pytest.mark.cpu
-def test_reset_seed_repeats_the_noise():
-    """After reset_seed the handler's generator draws the same noise as a fresh one."""
+def test_reset_generator_repeats_the_noise():
+    """After reset_generator the handler's generator draws the same noise as a fresh one."""
     handler = _handler_for(PromptPipe())
     first = torch.randn(8, generator=handler.model_args["generator"])
     second = torch.randn(8, generator=handler.model_args["generator"])
-    handler.reset_seed()
+    handler.reset_generator()
     again = torch.randn(8, generator=handler.model_args["generator"])
     assert not torch.equal(first, second)
     assert torch.equal(first, again)
 
 
 @pytest.mark.cpu
-def test_reset_seed_leaves_a_user_generator_alone():
-    """A generator passed in model_args belongs to the user, so reset_seed does not re-seed it."""
+def test_reset_generator_restores_user_generator_initial_state():
+    """A custom generator passed in model_args restores to its own initial RNG state, not seed 42."""
     user_generator = torch.Generator("cpu").manual_seed(7)
     handler = DiffuserHandler(
         call_signature=inspect.signature(PromptPipe().__call__),
         model_args={"generator": user_generator},
     )
-    torch.randn(8, generator=user_generator)
-    state = user_generator.get_state()
-    handler.reset_seed()
-    assert torch.equal(user_generator.get_state(), state)
+    first = torch.randn(8, generator=user_generator)
+    second = torch.randn(8, generator=user_generator)
+    handler.reset_generator()
+    again = torch.randn(8, generator=user_generator)
+    default_draw = torch.randn(8, generator=torch.Generator("cpu").manual_seed(42))
+    assert not torch.equal(first, second)
+    assert torch.equal(first, again)
+    assert not torch.equal(again, default_draw)
+
+
+@pytest.mark.cpu
+def test_reset_generator_tracks_replaced_model_args_generator():
+    """Replacing model_args['generator'] after init saves and restores that new generator's state."""
+    handler = _handler_for(PromptPipe())
+    custom_generator = torch.Generator("cpu").manual_seed(123)
+    handler.model_args["generator"] = custom_generator
+
+    handler.reset_generator()  # pass 1 snapshots custom_generator before drawing
+    first = torch.randn(8, generator=custom_generator)
+    second = torch.randn(8, generator=custom_generator)
+    handler.reset_generator()  # pass 2 restores custom_generator to its pass-1 state
+    again = torch.randn(8, generator=custom_generator)
+    assert not torch.equal(first, second)
+    assert torch.equal(first, again)
 
 
 # ── real end-to-end generation on a tiny CPU model ───────────────

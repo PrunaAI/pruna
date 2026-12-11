@@ -248,7 +248,7 @@ class EvaluationAgent:
         This method processes each batch of data by running inference on the model to obtain outputs.
         The outputs are then used to update both single and pairwise stateful metrics.
 
-        - The inference handler's seed is reset first, so the outputs do not depend on earlier calls of the model.
+        - The inference handler's generator is reset first, so the outputs do not depend on earlier calls of the model.
         - Single stateful metrics are updated as usual with the current batch outputs.
         - Pairwise metrics are only updated if the cache is already populated, ensuring that
         the necessary data from the first model is available for comparison.
@@ -267,7 +267,7 @@ class EvaluationAgent:
 
         move_to_device(model, self.device, device_map=self.device_map)
         # Batch k must get the same noise in every pass, or pairwise metrics compare images from different noise.
-        model.inference_handler.reset_seed()
+        model.inference_handler.reset_generator()
         for batch_idx, batch in enumerate(tqdm(self.task.dataloader, desc="Processing batches", unit="batch")):
             processed_outputs = model.run_inference(batch)
 
