@@ -71,6 +71,13 @@ class InferenceHandler(ABC):
         """
         pass
 
+    def reset_generator(self) -> None:
+        """
+        Restore any random generator that the handler passes to the model to its initial state.
+
+        The evaluation agent calls this before each pass over the data. Handlers without a generator do nothing.
+        """
+
     def move_inputs_to_device(
         self,
         inputs: List[str] | torch.Tensor | Tuple[List[str] | torch.Tensor, ...],
