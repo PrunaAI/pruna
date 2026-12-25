@@ -2,6 +2,7 @@ from typing import Any
 
 import pytest
 import torch
+from torch.utils.data import DataLoader, TensorDataset
 
 from ..common import construct_device_map_manually
 from pruna import SmashConfig
@@ -118,3 +119,31 @@ def test_total_time_metric(model_fixture: tuple[Any, SmashConfig], device: str) 
     assert test_dl is not None
     results = metric.compute(pruna_model, test_dl)
     assert results.result > 0  # Assuming total time should be positive
+
+
+@pytest.mark.cpu
+def test_throughput_counts_partial_batches(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Throughput must count the samples actually processed, not the nominal batch size."""
+    pruna_model = PrunaModel(torch.nn.Linear(4, 2), smash_config=SmashConfig(device="cpu"))
+    dataloader = DataLoader(TensorDataset(torch.randn(5, 4), torch.zeros(5)), batch_size=4)
+    metric = ThroughputMetric(n_iterations=3, n_warmup_iterations=1, device="cpu")
+    monkeypatch.setattr(metric, "_time_inference", lambda model, x: 1.0)
+
+    # batches of 4, 1 and 4 samples in 3 ms
+    assert metric.compute(pruna_model, dataloader).result == pytest.approx(3.0)
+
+
+@pytest.mark.cpu
+@pytest.mark.parametrize(
+    "x, expected",
+    [
+        (torch.zeros(3, 4), 3),
+        (["a", "b"], 2),
+        ({"negative_prompt": "blurry", "prompt": ["a", "b"]}, 2),
+        ({"input_ids": torch.zeros(3, 8), "attention_mask": torch.ones(3, 8)}, 3),
+        (None, 7),
+    ],
+)
+def test_count_samples(x: Any, expected: int) -> None:
+    """The sample count is read from every input format, with a fallback for unconditional models."""
+    assert ThroughputMetric._count_samples(x, default=7) == expected

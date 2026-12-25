@@ -15,7 +15,7 @@
 from __future__ import annotations
 
 import time
-from typing import Any, Dict, cast
+from typing import Any, Dict, Mapping, cast
 
 import torch
 from torch.utils.data import DataLoader
@@ -107,6 +107,35 @@ class InferenceTimeStats(BaseMetric):
                 if c >= iterations:
                     break
 
+    @staticmethod
+    def _count_samples(x: Any, default: int) -> int:
+        """
+        Count the samples in a prepared model input.
+
+        Parameters
+        ----------
+        x : Any
+            The prepared input: a tensor, a list of samples, a dictionary of those, or None.
+        default : int
+            The count to use if it cannot be read from the input, e.g. for unconditional models.
+
+        Returns
+        -------
+        int
+            The number of samples in the input.
+        """
+        if isinstance(x, Mapping):  # also covers transformers BatchEncoding
+            keys = [key for key in ("prompt", "input_ids") if key in x]
+            candidates = [x[key] for key in keys or x]
+        else:
+            candidates = [x]
+        for value in candidates:
+            if isinstance(value, torch.Tensor) and value.ndim > 0:
+                return value.shape[0]
+            if isinstance(value, (list, tuple)):
+                return len(value)
+        return default
+
     def sync_all_cuda_devices(self, model: PrunaModel):
         """
         Synchronize all devices.
@@ -197,19 +226,22 @@ class InferenceTimeStats(BaseMetric):
 
         # Measurement
         list_elapsed_times = []
+        list_sample_counts = []
+        self.batch_size = cast(int, dataloader.batch_size)
         with tqdm(total=self.n_iterations, desc="Measuring inference time", unit="iter") as pbar:
             def measure_with_progress(m, x):
                 list_elapsed_times.append(self._time_inference(m, x))
+                # count the actual samples: the last batch of a dataloader can be smaller than batch_size
+                list_sample_counts.append(self._count_samples(x, self.batch_size))
                 pbar.update(1)
             self._measure(model, dataloader, self.n_iterations, measure_with_progress)
 
         total_elapsed_time = sum(list_elapsed_times)
-        self.batch_size = cast(int, dataloader.batch_size)
 
         raw_results = {
             TOTAL_TIME: total_elapsed_time,
             LATENCY: total_elapsed_time / self.n_iterations,
-            THROUGHPUT: self.n_iterations * self.batch_size / total_elapsed_time,
+            THROUGHPUT: sum(list_sample_counts) / total_elapsed_time,
         }
 
         return cast(Dict[str, Any], raw_results)
