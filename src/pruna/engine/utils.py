@@ -500,6 +500,13 @@ def set_to_eval(model: Any) -> None:
     model : Any
         The model to set to evaluation mode.
     """
+    # function scoped import due to model_check's import of ModelContext
+    from pruna.engine.model_checks import is_llama_cpp_model
+
+    # llama.cpp models have no evaluation mode, and Llama.eval(tokens) runs the model on tokens
+    if is_llama_cpp_model(model):
+        return
+
     if hasattr(model, "eval"):
         try:
             model.eval()
