@@ -188,6 +188,26 @@ class LlamaCpp(PrunaAlgorithmBase):
         quantized_model._pruna_device = smash_config["device"]
         return quantized_model
 
+    @staticmethod
+    def _get_model_id(model: Any) -> str:
+        """Return a stable model name derived from ``model.config._name_or_path``.
+
+        Parameters
+        ----------
+        model : Any
+            Model whose Hugging Face config may provide ``_name_or_path``.
+
+        Returns
+        -------
+        str
+            Basename of ``_name_or_path``, or ``"model"`` when missing or empty.
+        """
+        if hasattr(model, "config") and hasattr(model.config, "_name_or_path") and model.config._name_or_path:
+            name = Path(str(model.config._name_or_path)).name
+            if name and name not in (".", ".."):
+                return name
+        return "model"
+
     def _get_cache_paths(
         self, model: Any, smash_config: SmashConfigPrefixWrapper, q_method: str
     ) -> tuple[Path, Path, Path]:
@@ -195,9 +215,7 @@ class LlamaCpp(PrunaAlgorithmBase):
         llama_cpp_cache = Path(smash_config.cache_dir) / "llama_cpp"
         llama_cpp_cache.mkdir(parents=True, exist_ok=True)
 
-        model_id = "model"
-        if hasattr(model, "config") and hasattr(model.config, "_name_or_path"):
-            model_id = Path(model.config._name_or_path).name
+        model_id = self._get_model_id(model)
 
         f16_gguf_path = llama_cpp_cache / f"{model_id}-f16.gguf"
         quant_gguf_path = llama_cpp_cache / f"{model_id}-{q_method}.gguf"
@@ -226,6 +244,7 @@ class LlamaCpp(PrunaAlgorithmBase):
             script_path = Path(self._get_conversion_script()).resolve()
             hf_model_path = Path(hf_model_dir).resolve()
             output_path = outfile.resolve()
+            model_name = self._get_model_id(model)
 
             # Sanitize arguments
             for p in (script_path, hf_model_path, output_path):
@@ -236,12 +255,19 @@ class LlamaCpp(PrunaAlgorithmBase):
                 if p_str.startswith("-"):
                     raise ValueError(f"Path cannot start with a dash: {p_str}")
 
+            if any(c in model_name for c in "\0\n\r;!&|><$`\"'") or model_name.startswith("-"):
+                raise ValueError(f"Unsafe model name: {model_name}")
+
             convert_cmd = [
                 sys.executable,
                 str(script_path),
                 str(hf_model_path),
-                "--outfile", str(output_path),
-                "--outtype", "f16",
+                "--outfile",
+                str(output_path),
+                "--outtype",
+                "f16",
+                "--model-name",
+                model_name,
             ]
 
             try:
